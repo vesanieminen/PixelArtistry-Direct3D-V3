@@ -1,5 +1,7 @@
 # Direct3D-V3 + UltraTex for ComfyUI - sharp, textured 3D models from one image
 
+**Linux with native ComfyUI:** see the [Linux workflows and Docker quickstart](linux/README.md).
+
 ![One image > Direct3D-V3 refined geometry > UltraTex texture](docs/images/cover.jpg)
 
 Turns **one image** into a **detailed, textured 3D model**, free and local in ComfyUI: TRELLIS.2 builds the coarse model, **Direct3D-V3** refines it at 1536, **UltraTex** paints it.
@@ -85,7 +87,7 @@ Options: `Install-Direct3D-V3-UltraTex.bat NoModels` does the same as choosing "
 
 ## Linux
 
-**The workflows cannot run on Linux today.** The Direct3D-V3 node pack is Windows-only: it ships a compiled Windows voxelizer and its setup refuses other systems. WTiVo ships Windows binaries too.
+**The original workflows require their Windows node packs.** The Direct3D-V3 node pack is Windows-only: it ships a compiled Windows voxelizer and its setup refuses other systems. WTiVo ships Windows binaries too.
 
 `install_ultratex_linux.sh` installs only the texturing half (UltraTex Modular nodes, ComfyUI-GGUF and their models) on Linux. **It has not been tested**, and I do not know whether the UltraTex Modular pack runs on Linux; its author developed and tested it on Windows. Read the script before you run it, and tell me in the issues what happened.
 
