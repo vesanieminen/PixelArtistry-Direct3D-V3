@@ -5,33 +5,71 @@ refine it, and TRELLIS.2 with ComfyUI's native baker to texture it. The
 workflow JSONs use ComfyUI's built-in nodes. The original PixelArtistry
 workflows use a different node stack with UltraTex texturing.
 
-## Quickstart
+## Install with Docker Compose
 
-The tested platform is Linux with an NVIDIA RTX 3090 (24 GB). Install
-Docker with Compose and BuildKit, the NVIDIA driver and NVIDIA Container
-Toolkit, Python 3.11 or newer, and curl. The Dockerfile pins the
-CUDA 13.0/PyTorch base image and ComfyUI preview from
-[PR #18144](https://github.com/Comfy-Org/ComfyUI/pull/18144) at
-`59789a7f786c4dcee4926556472810861aee3c90`.
+This package was tested on Linux with an NVIDIA RTX 3090 (24 GB). Install
+Docker with Compose and BuildKit, an NVIDIA host driver that supports CUDA
+13.0, NVIDIA Container Toolkit, Python 3.11 or newer, and curl.
+[Configure the NVIDIA runtime for Docker](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html#configuring-docker).
+[Docker Compose GPU setup](https://docs.docker.com/compose/how-tos/gpu-support/).
 
-From the repository root:
+Check the prerequisites before starting the model downloads:
+
+```bash
+nvidia-smi
+docker info --format '{{.ServerVersion}}'
+docker compose version
+python3 --version
+curl --version
+```
+
+From the repository or extracted ZIP root, run:
 
 ```bash
 cd linux
 python3 setup.py starter
-COMFY_UID="$(id -u)" COMFY_GID="$(id -g)" docker compose up --build
+export COMFY_UID="$(id -u)" COMFY_GID="$(id -g)"
+docker compose up --build -d
+docker compose logs -f comfyui
 ```
 
-Open <http://127.0.0.1:8188/>. In **Workflows → PixelArtistry Linux**, open
-**01_Default_Textured_512** and click **Run**. Both image loaders come set to
-the same example image. A run writes a textured GLB under
+Open <http://127.0.0.1:8188/> when ComfyUI is listening. In **Workflows →
+PixelArtistry Linux**, open **01_Default_Textured_512** and click **Run**.
+Both image loaders start with the same example image. Confirm that the
+queue succeeds and a textured GLB appears in
 `linux/data/output/3d/PixelArtistry/`.
 
-The service binds to localhost. Set `COMFY_PORT` to change the host port
-or `COMFY_GPU` to select an NVIDIA GPU by index. For remote use, forward the
-port with SSH. For a different data directory or an existing model library,
-export absolute paths in `COMFY_DATA_DIR` and `COMFY_MODELS_DIR` before
-running both setup and Compose. Models are mounted read-only in the container.
+Use Ctrl+C to exit the log viewer. Run `docker compose down` from
+`linux/` to stop the service. Restart with `docker compose up -d` and keep
+the same environment settings when starting it again. The bind-mounted
+workflows, inputs, outputs, and weights persist across restarts.
+
+### Startup settings
+
+| Variable | Default | Use |
+| --- | --- | --- |
+| `COMFY_UID`, `COMFY_GID` | `1000`, `1000` | Export your numeric user and group IDs so ComfyUI can write the data directory. |
+| `COMFY_GPU` | `0` | GPU index or UUID on the Docker host. List devices with `nvidia-smi -L`. |
+| `COMFY_PORT` | `8188` | Port on the Docker host. The service listens on its loopback interface. |
+| `COMFY_DATA_DIR` | `linux/data` | Absolute host path for workflows, input files, cache, and output. |
+| `COMFY_MODELS_DIR` | `linux/models` | Absolute host path to the model library. The container mounts it read-only. |
+
+Export both path overrides before running **both** setup and Compose.
+For example, to reuse an existing ComfyUI model library while keeping
+this package's input and output separate:
+
+```bash
+export COMFY_MODELS_DIR="$HOME/ComfyUI/models"
+python3 setup.py starter
+docker compose up -d
+```
+
+For a server on another machine, forward the port from your workstation
+and open the same localhost URL. Substitute your SSH login and hostname.
+
+```bash
+ssh -N -L 8188:127.0.0.1:8188 user@linux-host
+```
 
 ### Asset profiles
 
@@ -46,6 +84,11 @@ The [manifest](assets.json) lists pinned download URLs and locations.
 | `high` | Starter plus 10.0 GB of 1024 and 1536 weights and the mesh sample for workflows 01 (1536), 02, and 06 |
 | `clay` | 32.4 GB of BF16 weights for workflow 07, including the shared Qwen VAE |
 | `edit` | 26.8 GB of weights for Qwen Image 2.1 Edit, including the shared Qwen VAE, plus its two example images |
+
+Run `python3 setup.py high clay edit` from `linux/` to install every
+profile. For just the cascade and the clay helper, use
+`python3 setup.py high clay`. Run the same command after an interrupted
+download to resume it. Refresh the browser after adding workflows.
 
 Allow additional disk space for the container, caches, intermediate files,
 and outputs. The weights and example inputs come from their original
@@ -65,20 +108,91 @@ publishers under their respective terms.
 | `07_Clay_Image.json` | Image to gray clay render. Preserve the subject's silhouette, pose, and camera view. |
 | `Qwen Image 2.1 Edit.json` | Official image-edit workflow with an optional Prompt Enhancer. |
 
-To use a clay render, load the original image as the TRELLIS.2 input and
-the clay image as the Direct3D-V3 reference. You can run the pipelines with
-the same image in both loaders.
+### Use your own image
 
-If you already run a compatible ComfyUI build, open the JSONs in
-[workflows/](workflows/) directly and point the setup variables at your
-ComfyUI data and model directories to install the sample inputs and weights.
+1. Open **01_Default_Textured_512** for a first run or **01_Default_Textured_1536** for the three-stage version.
+2. Upload your original image in **Source image for TRELLIS.2**.
+3. Upload the same image in **Matching clay render or source image**, or supply a clay render aligned to the original.
+4. Click **Run**. Open the saved GLB in a 3D viewer to inspect it. The textured variants bake materials into the GLB.
 
-## Validation
+### Make a clay render
 
-The packaged 512 starter workflow completed on the pinned ComfyUI runtime
-on an RTX 3090 and exported a GLB with embedded textures. The setup script
-and Compose configuration were checked separately. A clean Docker build
-and launch is the remaining release check.
+1. Install the `clay` profile and open **07_Clay_Image**.
+2. Upload your source image and run with the included prompt.
+3. Review the PNG in `output/clay/`. Keep a clay render whose pose, silhouette, and camera view match your original.
+4. Use this PNG as the Direct3D-V3 reference. Keep the original in the TRELLIS.2 input so the texture stage has the source colors.
+
+### Refine a mesh or edit a source image
+
+- **Existing mesh.** Install `high`, then open **06_Your_Mesh**. Select the coarse mesh in **Load 3D** and upload an aligned front normal map or grayscale clay render in **Load Image**. The supplied OBJ and normal map are a matched example pair.
+- **Image editing.** Install `edit` and open **Qwen Image 2.1 Edit**. Use the first image as the subject and supply an optional second reference. Enter your edit instruction in the workflow. Enable **Prompt Enhancer** to rewrite the instruction using the separate Qwen 3.5 encoder. The official template starts with the enhancer off and saves PNGs to `output/`.
+
+## Use an existing ComfyUI installation
+
+The tested revision is
+[`59789a7f786c4dcee4926556472810861aee3c90`](https://github.com/Comfy-Org/ComfyUI/pull/18144),
+the native Direct3D-V3 preview. A compatible build needs the native
+Direct3D-V3, TRELLIS.2, and mesh processing nodes. The Qwen profiles also
+use the native Qwen Image 2.1 nodes.
+
+From the package's `linux/` directory, point setup at the directories
+used by your ComfyUI installation:
+
+```bash
+export COMFY_DATA_DIR="$HOME/ComfyUI"
+export COMFY_MODELS_DIR="$COMFY_DATA_DIR/models"
+python3 setup.py starter
+```
+
+If ComfyUI runs with a custom base directory or model library, use those
+paths. Open the installed workflow from the sidebar, or drag an individual
+JSON from [workflows/](workflows/) onto the canvas. With multiple frontends,
+open the server that uses the compatible backend revision.
+
+## Troubleshooting
+
+| Symptom | Check |
+| --- | --- |
+| Missing node packs | Open the workflow under **PixelArtistry Linux**. An original Windows graph can ask for VecShape, WTiVo, UltraTex, or the Windows Direct3D-V3 nodes. If a native Direct3D-V3 node is missing, verify your ComfyUI revision. |
+| Missing model | Run `setup.py` with that workflow's profile. Check that setup and Compose use the same model path, then refresh the page. Match the filename in the loader to the [manifest](assets.json). |
+| SHA-256 mismatch | Verify the named path against the pinned source. Move the mismatched file aside before retrying. The setup checks existing checkpoints before using them. |
+| Docker fails before starting | Check Docker access with `docker info` and inspect `docker compose config`. For GPU errors, check the host driver and Container Toolkit, then run `docker compose run --rm --entrypoint nvidia-smi comfyui` after the image has built. |
+| Port is in use | Export another `COMFY_PORT`, start Compose again, and open the matching localhost port. |
+| Permission denied writing output | Check the data directory's ownership and start Compose with your numeric `COMFY_UID` and `COMFY_GID`. |
+| GPU runs out of memory | Free the selected GPU and try the 512 starter or **05_Low_VRAM_512_Geometry**. The 1536 preset and multiview inputs can need more memory, depending on the subject. |
+
+## Validation and release checks
+
+The packaged 512 starter completed on the pinned ComfyUI CUDA 13.0/PyTorch
+runtime on an RTX 3090 and exported a GLB with embedded textures. Setup
+verified all 20 pinned assets, installed the starter and full sets into
+empty data directories, and reused checksum-verified model files.
+The Compose configuration and source archive checksum were also checked.
+
+A clean Docker build and launch of the standalone package is the remaining
+release check. From `linux/` on a GPU host with Docker access, run:
+
+```bash
+python3 setup.py starter
+export COMFY_UID="$(id -u)" COMFY_GID="$(id -g)"
+docker compose config -q
+docker compose build --no-cache
+docker compose run --rm --entrypoint nvidia-smi comfyui
+docker compose up -d
+curl --fail http://127.0.0.1:8188/system_stats
+```
+
+Then run the bundled **01_Default_Textured_512** example in the browser,
+check that the GLB opens with its texture, and run `docker compose down`
+when finished.
+
+To make a Linux-only shareable ZIP from a committed checkout, run this
+from the repository root:
+
+```bash
+git archive --format=zip --prefix=PixelArtistry-Direct3D-V3-Linux/ \
+  --output=PixelArtistry-Direct3D-V3-Linux.zip HEAD LICENSE linux
+```
 
 ## Credits
 

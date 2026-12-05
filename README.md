@@ -1,6 +1,6 @@
 # Direct3D-V3 + UltraTex for ComfyUI - sharp, textured 3D models from one image
 
-**Linux with native ComfyUI:** see the [Linux workflows and Docker quickstart](linux/README.md).
+For Linux, use the [native ComfyUI workflows and Docker quickstart](linux/README.md).
 
 ![One image > Direct3D-V3 refined geometry > UltraTex texture](docs/images/cover.jpg)
 
@@ -86,6 +86,10 @@ Options: `Install-Direct3D-V3-UltraTex.bat NoModels` does the same as choosing "
 **WTiVo on RTX 20 / 30 / 40 cards:** the pack ships binaries for the RTX 50 series. On older cards, extract the "ForNonBlackwellgpu" archive inside its `build` folder, as its README describes.
 
 ## Linux
+
+The [native Linux port](linux/README.md) includes setup, workflow selection,
+and troubleshooting. Start with **01_Default_Textured_512** on the pinned
+ComfyUI build. This port uses TRELLIS.2 and the native texture baker.
 
 **The original workflows require their Windows node packs.** The Direct3D-V3 node pack is Windows-only: it ships a compiled Windows voxelizer and its setup refuses other systems. WTiVo ships Windows binaries too.
 
