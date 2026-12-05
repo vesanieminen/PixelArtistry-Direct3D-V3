@@ -15,8 +15,9 @@ ULTRATEX_512 = SHARED_512 | {"ultratex", "vecshape", "ultratex-512"}
 PROFILES = {
     "starter": SHARED_512 | {"starter"},
     "high": SHARED_512 | {"starter", "high", "direct3d-high"},
-    "clay": {"clay", "qwen-vae"},
-    "edit": {"edit", "qwen-vae"},
+    "clay": {"clay", "qwen-vae", "sample"},
+    "clay-int8": {"clay-int8", "qwen-int8", "qwen-vae", "sample"},
+    "edit": {"edit", "qwen-int8", "qwen-vae"},
     "retexture": {"ultratex", "background", "sample"},
     "ultratex": ULTRATEX_512,
     "ultratex-high": ULTRATEX_512 | {"direct3d-high", "ultratex-cascade"},
@@ -35,13 +36,17 @@ WORKFLOWS = {
         "06_Your_Mesh.json",
     ),
     "clay": ("07_Clay_Image.json",),
+    "clay-int8": ("07_Clay_Image_INT8.json",),
     "edit": ("Qwen Image 2.1 Edit.json",),
     "ultratex": ("UltraTex/00_UltraTex_Retexture.json",),
     "ultratex-512": (
         "UltraTex/01_Default_Textured_512.json",
         "UltraTex/04_Low_Poly_Textured_512.json",
     ),
-    "ultratex-cascade": ("UltraTex/01_Default_Textured_1536.json",),
+    "ultratex-cascade": (
+        "UltraTex/01_Default_Textured_1536.json",
+        "UltraTex/01_VecShape_Direct3D_UltraTex_1536.json",
+    ),
 }
 
 

@@ -78,8 +78,15 @@ or OBJ and the matching color reference. The workflows export GLBs with a
 
 The native Linux port uses the public FP32 Direct3D-V3 checkpoint files
 with ComfyUI's native implementation. The Windows graph uses its own
-INT8 refinement worker. These UltraTex presets use native solid
-remeshing in the mesh pipeline.
+INT8 refinement worker. The default and low-poly Linux presets use
+solid remeshing after refinement.
+
+The cascade profile also includes **01_VecShape_Direct3D_UltraTex_1536**.
+This is the earlier Windows-style preset that follows the original
+sampling and 500,000-triangle target and decimates immediately after
+refinement. The optional TRELLIS.2 coarse-mesh switch requires the
+weights from `python3 setup.py starter`. Use **01_Default_Textured_1536**
+for the version with solid remeshing after refinement.
 
 ## Install the native TRELLIS.2 workflows
 
@@ -143,9 +150,10 @@ The [manifest](assets.json) lists pinned download URLs and locations.
 | `starter` | 15.6 GB of weights and the image for workflows 01 (512), 03, 04, and 05 |
 | `high` | Starter plus 10.0 GB of 1024 and 1536 weights and the mesh sample for workflows 01 (1536), 02, and 06 |
 | `clay` | 32.4 GB of BF16 weights for workflow 07, including the shared Qwen VAE |
+| `clay-int8` | INT8 ConvRot clay workflow using the same denoiser and Qwen3-VL encoder as image editing, plus the shared VAE and sample image |
 | `edit` | 26.8 GB of weights for Qwen Image 2.1 Edit, including the shared Qwen VAE, plus its two example images |
 
-Run `python3 setup.py high clay edit` from `linux/` to install all
+Run `python3 setup.py high clay clay-int8 edit` from `linux/` to install all
 built-in-node workflows. For just the cascade and the clay helper, use
 `python3 setup.py high clay`. Run the same command after an interrupted
 download to resume it. Refresh the browser after adding workflows.
@@ -166,6 +174,7 @@ publishers under their respective terms.
 | `05_Low_VRAM_512_Geometry.json` | Single-stage 512 geometry export. |
 | `06_Your_Mesh.json` | Existing mesh and aligned front normal map or clay render to 1536 geometry. |
 | `07_Clay_Image.json` | Image to gray clay render. Preserve the subject's silhouette, pose, and camera view. |
+| `07_Clay_Image_INT8.json` | Clay helper with the Windows workflow’s INT8 denoiser, encoder, prompt and sampler. |
 | `Qwen Image 2.1 Edit.json` | Official image-edit workflow with an optional Prompt Enhancer. |
 
 ### Use your own image
@@ -177,7 +186,7 @@ publishers under their respective terms.
 
 ### Make a clay render
 
-1. Install the `clay` profile and open **07_Clay_Image**.
+1. Install `clay` and open **07_Clay_Image**, or install `clay-int8` and open **07_Clay_Image_INT8**.
 2. Upload your source image and run with the included prompt.
 3. Review the PNG in `output/clay/`. Keep a clay render whose pose, silhouette, and camera view match your original.
 4. Use this PNG as the Direct3D-V3 reference. Keep the original in the TRELLIS.2 input so the texture stage has the source colors.
@@ -230,7 +239,8 @@ They had eight and eleven non-manifold edges, respectively. A
 low-poly test mesh had 19,992 triangles and was watertight, with one
 connected component. Retexturing an existing GLB also passed. The
 workflow tests used the same pinned runtime layers in an existing
-ComfyUI deployment.
+ComfyUI deployment. The Windows-style 500,000-triangle cascade and the
+INT8 clay helper also ran on the bundled sample.
 
 The packaged 512 starter completed on the pinned ComfyUI CUDA 13.0/PyTorch
 runtime on an RTX 3090 and exported a GLB with embedded textures. Setup
