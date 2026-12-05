@@ -87,13 +87,16 @@ Options: `Install-Direct3D-V3-UltraTex.bat NoModels` does the same as choosing "
 
 ## Linux
 
-The [native Linux port](linux/README.md) includes setup, workflow selection,
-and troubleshooting. Start with **01_Default_Textured_512** on the pinned
-ComfyUI build. This port uses TRELLIS.2 and the native texture baker.
+The [Linux Docker quickstart](linux/README.md#install-vecshape-and-ultratex)
+includes VecShape, ComfyUI's native Direct3D-V3 refinement, solid remeshing
+and headless UltraTex. Start with **01_Default_Textured_512** or choose
+**04_Low_Poly_Textured_512** for a 20,000-triangle target. A texture-only
+workflow can bake onto a mesh you already have.
 
-**The original workflows require their Windows node packs.** The Direct3D-V3 node pack is Windows-only: it ships a compiled Windows voxelizer and its setup refuses other systems. WTiVo ships Windows binaries too.
-
-`install_ultratex_linux.sh` installs only the texturing half (UltraTex Modular nodes, ComfyUI-GGUF and their models) on Linux. **It has not been tested**, and I do not know whether the UltraTex Modular pack runs on Linux; its author developed and tested it on Windows. Read the script before you run it, and tell me in the issues what happened.
+The [native TRELLIS.2 setup](linux/README.md#install-the-native-trellis2-workflows)
+uses ComfyUI's built-in nodes. The original Windows workflows in
+`workflows/` require their own node packs. The standalone
+`install_ultratex_linux.sh` script covers the texturing nodes and weights.
 
 ## How much VRAM
 

@@ -10,13 +10,17 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parent
+SHARED_512 = {"direct3d-512", "background", "sample"}
+ULTRATEX_512 = SHARED_512 | {"ultratex", "vecshape", "ultratex-512"}
 PROFILES = {
-    "starter": {"starter"},
-    "high": {"starter", "high"},
+    "starter": SHARED_512 | {"starter"},
+    "high": SHARED_512 | {"starter", "high", "direct3d-high"},
     "clay": {"clay", "qwen-vae"},
     "edit": {"edit", "qwen-vae"},
+    "retexture": {"ultratex", "background", "sample"},
+    "ultratex": ULTRATEX_512,
+    "ultratex-high": ULTRATEX_512 | {"direct3d-high", "ultratex-cascade"},
 }
-
 
 WORKFLOWS = {
     "starter": (
@@ -32,6 +36,12 @@ WORKFLOWS = {
     ),
     "clay": ("07_Clay_Image.json",),
     "edit": ("Qwen Image 2.1 Edit.json",),
+    "ultratex": ("UltraTex/00_UltraTex_Retexture.json",),
+    "ultratex-512": (
+        "UltraTex/01_Default_Textured_512.json",
+        "UltraTex/04_Low_Poly_Textured_512.json",
+    ),
+    "ultratex-cascade": ("UltraTex/01_Default_Textured_1536.json",),
 }
 
 
@@ -67,7 +77,7 @@ def fetch(asset, destination):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("profiles", nargs="*", metavar="PROFILE",
-                        help="starter (default), high, clay, edit")
+                        help=", ".join(PROFILES) + " (default: starter)")
     args = parser.parse_args()
     selected = args.profiles or ["starter"]
     unknown = set(selected) - PROFILES.keys()
@@ -92,6 +102,7 @@ def main():
             for filename in filenames:
                 target = workflows / filename
                 if not target.exists():
+                    target.parent.mkdir(parents=True, exist_ok=True)
                     copyfile(ROOT / "workflows" / filename, target)
     print(f"Workflows: {workflows}")
 

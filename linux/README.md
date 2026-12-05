@@ -1,11 +1,11 @@
 # PixelArtistry workflows for native ComfyUI on Linux
 
-This port uses TRELLIS.2 to create a coarse mesh, native Direct3D-V3 to
-refine it, and TRELLIS.2 with ComfyUI's native baker to texture it. The
-workflow JSONs use ComfyUI's built-in nodes. The original PixelArtistry
-workflows use a different node stack with UltraTex texturing.
+The UltraTex presets run VecShape, native Direct3D-V3, solid remeshing,
+decimation and UltraTex. Use the 512 preset to start, the 1536 preset
+for the full refinement cascade, or the 20,000-triangle preset for a
+lighter mesh.
 
-## Install with Docker Compose
+## Prerequisites
 
 This package was tested on Linux with an NVIDIA RTX 3090 (24 GB). Install
 Docker with Compose and BuildKit, an NVIDIA host driver that supports CUDA
@@ -22,6 +22,66 @@ docker compose version
 python3 --version
 curl --version
 ```
+
+## Install VecShape and UltraTex
+
+From the repository root, run:
+
+```bash
+cd linux
+python3 setup.py ultratex
+export COMFY_UID="$(id -u)" COMFY_GID="$(id -g)"
+preview_compose=(docker compose -f compose.yaml -f compose.ultratex.yaml)
+"${preview_compose[@]}" build
+```
+
+Generate the INT8 VecShape DiT and FP16 decoder with the converter bundled
+in the image. Use the same model directory whenever you start Compose.
+Skip this command if you already have a complete `VecShape_int8` folder
+from the same converter in that directory.
+
+```bash
+vecshape_model_dir="${COMFY_MODELS_DIR:-$PWD/models}"
+"${preview_compose[@]}" run --rm --no-deps \
+  --env CUDA_VISIBLE_DEVICES= \
+  --volume "$vecshape_model_dir:/vecshape-models" \
+  --entrypoint /opt/comfyui-venv/bin/python comfyui \
+  /opt/ultratex-nodes/VecShape-ComfyUI-nodes/tools/quantize_vecshape.py \
+  /vecshape-models/_VecShape_original /vecshape-models/VecShape_int8.part &&
+mv -T "$vecshape_model_dir/VecShape_int8.part" "$vecshape_model_dir/VecShape_int8"
+```
+
+Start the server with `"${preview_compose[@]}" up -d`. Open
+<http://127.0.0.1:8188/> and select **Workflows → PixelArtistry Linux →
+UltraTex → 01_Default_Textured_512**. The first run uses the bundled example.
+Use `"${preview_compose[@]}" down` to stop the server. Keep both Compose
+files in your startup commands when using these presets.
+
+| Setup profile | Workflows and weights |
+| --- | --- |
+| `retexture` | `00_UltraTex_Retexture`, about 13.3 GB of models. Start with the same Compose files and skip VecShape conversion. |
+| `ultratex` | Retexturing, `01_Default_Textured_512` at a 300,000-triangle target, and `04_Low_Poly_Textured_512` at 20,000. About 39 GB of models plus 5 GB for the converted VecShape files. |
+| `ultratex-high` | The 512 presets plus `01_Default_Textured_1536` at a 300,000-triangle target. About 49 GB of models plus the converted VecShape files. |
+
+To add the cascade to an existing UltraTex installation, run
+`python3 setup.py ultratex-high` and refresh the browser. The setup verifies
+and reuses files already present. The pinned sources and checksums are in
+[assets.json](assets.json). The FLUX.2 Klein base model is subject to its
+[model license](https://huggingface.co/black-forest-labs/FLUX.2-klein-base-9B).
+
+For an image-to-mesh workflow, put your original color image in
+**Source color image for geometry and texture**. Put the matching clay
+render in **Matching clay render or source image**, or use the original
+in both loaders. For the texture-only workflow, select an existing GLB
+or OBJ and the matching color reference. The workflows export GLBs with a
+2048 × 2048 embedded color texture to `data/output/3d/UltraTex/`.
+
+The native Linux port uses the public FP32 Direct3D-V3 checkpoint files
+with ComfyUI's native implementation. The Windows graph uses its own
+INT8 refinement worker. These UltraTex presets use native solid
+remeshing in the mesh pipeline.
+
+## Install the native TRELLIS.2 workflows
 
 From the repository or extracted ZIP root, run:
 
@@ -85,8 +145,8 @@ The [manifest](assets.json) lists pinned download URLs and locations.
 | `clay` | 32.4 GB of BF16 weights for workflow 07, including the shared Qwen VAE |
 | `edit` | 26.8 GB of weights for Qwen Image 2.1 Edit, including the shared Qwen VAE, plus its two example images |
 
-Run `python3 setup.py high clay edit` from `linux/` to install every
-profile. For just the cascade and the clay helper, use
+Run `python3 setup.py high clay edit` from `linux/` to install all
+built-in-node workflows. For just the cascade and the clay helper, use
 `python3 setup.py high clay`. Run the same command after an interrupted
 download to resume it. Refresh the browser after adding workflows.
 
@@ -127,7 +187,7 @@ publishers under their respective terms.
 - **Existing mesh.** Install `high`, then open **06_Your_Mesh**. Select the coarse mesh in **Load 3D** and upload an aligned front normal map or grayscale clay render in **Load Image**. The supplied OBJ and normal map are a matched example pair.
 - **Image editing.** Install `edit` and open **Qwen Image 2.1 Edit**. Use the first image as the subject and supply an optional second reference. Enter your edit instruction in the workflow. Enable **Prompt Enhancer** to rewrite the instruction using the separate Qwen 3.5 encoder. The official template starts with the enhancer off and saves PNGs to `output/`.
 
-## Use an existing ComfyUI installation
+## Use the built-in-node workflows in an existing ComfyUI installation
 
 The tested revision is
 [`59789a7f786c4dcee4926556472810861aee3c90`](https://github.com/Comfy-Org/ComfyUI/pull/18144),
@@ -153,7 +213,7 @@ open the server that uses the compatible backend revision.
 
 | Symptom | Check |
 | --- | --- |
-| Missing node packs | Open the workflow under **PixelArtistry Linux**. An original Windows graph can ask for VecShape, WTiVo, UltraTex, or the Windows Direct3D-V3 nodes. If a native Direct3D-V3 node is missing, verify your ComfyUI revision. |
+| Missing node packs | For the **UltraTex** subfolder, start the server with both Compose files. For the built-in-node workflows, verify the pinned ComfyUI revision. The original Windows graphs require their own node packs. |
 | Missing model | Run `setup.py` with that workflow's profile. Check that setup and Compose use the same model path, then refresh the page. Match the filename in the loader to the [manifest](assets.json). |
 | SHA-256 mismatch | Verify the named path against the pinned source. Move the mismatched file aside before retrying. The setup checks existing checkpoints before using them. |
 | Docker fails before starting | Check Docker access with `docker info` and inspect `docker compose config`. For GPU errors, check the host driver and Container Toolkit, then run `docker compose run --rm --entrypoint nvidia-smi comfyui` after the image has built. |
@@ -163,14 +223,23 @@ open the server that uses the compatible backend revision.
 
 ## Validation and release checks
 
+On a Linux RTX 3090, the pinned runtime ran the 512 and 1536 UltraTex
+defaults on the bundled sample. Both output meshes had zero open
+boundary edges after joining coincident positions across UV seams.
+They had eight and eleven non-manifold edges, respectively. A
+low-poly test mesh had 19,992 triangles and was watertight, with one
+connected component. Retexturing an existing GLB also passed. The
+workflow tests used the same pinned runtime layers in an existing
+ComfyUI deployment.
+
 The packaged 512 starter completed on the pinned ComfyUI CUDA 13.0/PyTorch
 runtime on an RTX 3090 and exported a GLB with embedded textures. Setup
 verified all 20 pinned assets, installed the starter and full sets into
 empty data directories, and reused checksum-verified model files.
 The Compose configuration and source archive checksum were also checked.
 
-A clean Docker build and launch of the standalone package is the remaining
-release check. From `linux/` on a GPU host with Docker access, run:
+A clean Docker build and launch of the standalone Compose package
+remain to be verified. From `linux/` on a GPU host with Docker access, run:
 
 ```bash
 python3 setup.py starter
@@ -184,7 +253,9 @@ curl --fail http://127.0.0.1:8188/system_stats
 
 Then run the bundled **01_Default_Textured_512** example in the browser,
 check that the GLB opens with its texture, and run `docker compose down`
-when finished.
+when finished. To check the UltraTex profile, follow its setup above
+with a clean build using `"${preview_compose[@]}" build --no-cache`,
+run the bundled UltraTex example and inspect the resulting GLB.
 
 To make a Linux-only shareable ZIP from a committed checkout, run this
 from the repository root:

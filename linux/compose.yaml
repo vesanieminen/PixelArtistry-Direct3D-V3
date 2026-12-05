@@ -1,6 +1,8 @@
 services:
   comfyui:
-    build: .
+    build:
+      context: .
+      target: native-preview
     user: "${COMFY_UID:-1000}:${COMFY_GID:-1000}"
     init: true
     cap_drop: [ALL]
