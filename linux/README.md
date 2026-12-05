@@ -5,7 +5,10 @@ decimation and UltraTex. Use the 512 preset to start, the 1536 preset
 for the full refinement cascade, or the 20,000-triangle preset for a
 lighter mesh.
 
-## Prerequisites
+The [direct ComfyUI setup](#install-vecshape-and-ultratex-in-comfyui)
+uses your ComfyUI Python environment and runs without Docker.
+
+## Docker prerequisites
 
 This package was tested on Linux with an NVIDIA RTX 3090 (24 GB). Install
 Docker with Compose and BuildKit, an NVIDIA host driver that supports CUDA
@@ -196,6 +199,106 @@ publishers under their respective terms.
 - **Existing mesh.** Install `high`, then open **06_Your_Mesh**. Select the coarse mesh in **Load 3D** and upload an aligned front normal map or grayscale clay render in **Load Image**. The supplied OBJ and normal map are a matched example pair.
 - **Image editing.** Install `edit` and open **Qwen Image 2.1 Edit**. Use the first image as the subject and supply an optional second reference. Enter your edit instruction in the workflow. Enable **Prompt Enhancer** to rewrite the instruction using the separate Qwen 3.5 encoder. The official template starts with the enhancer off and saves PNGs to `output/`.
 
+## Install VecShape and UltraTex in ComfyUI
+
+Use a ComfyUI checkout that provides the native Direct3D-V3 and mesh
+processing nodes. The tested revision is
+[`59789a7f786c4dcee4926556472810861aee3c90`](https://github.com/Comfy-Org/ComfyUI/pull/18144).
+If your current ComfyUI release lacks these nodes, use a separate checkout
+of this revision with its own Python environment. Install ComfyUI's
+requirements and a CUDA-enabled PyTorch build first. The tested combination
+was Python 3.12 and PyTorch 2.13.0 with CUDA 13.0 on an NVIDIA RTX 3090. The host needs
+an EGL implementation (`libEGL.so.1`), its OpenGL driver, `curl`, Git,
+and a C compiler for Triton.
+
+Run the following from this repository's `linux/` directory in Bash.
+Set `comfy_root` and `comfy_python` to your ComfyUI source directory
+and the Python executable it uses. Stop that ComfyUI instance before
+installing nodes.
+
+```bash
+comfy_root="$HOME/ComfyUI"
+comfy_python="$comfy_root/.venv/bin/python"
+pixelartistry_linux="$PWD"
+export COMFY_DATA_DIR="$comfy_root"
+export COMFY_MODELS_DIR="$COMFY_DATA_DIR/models"
+
+"$comfy_python" -c 'import torch; assert torch.cuda.is_available(); print(torch.__version__, torch.version.cuda)'
+```
+
+Install the pinned node packs using that environment. If you already use
+any of these node packs at a different revision, use a separate ComfyUI
+checkout for this setup.
+
+```bash
+(
+  set -e
+  mkdir -p "$COMFY_DATA_DIR/custom_nodes"
+
+  install_node() {
+    local repository="$1" revision="$2" destination="$COMFY_DATA_DIR/custom_nodes/$3"
+    if [[ -e "$destination" ]]; then
+      if [[ "$(git -C "$destination" rev-parse HEAD)" != "$revision" ]]; then
+        printf 'Different node revision in %s\n' "$destination" >&2
+        return 1
+      fi
+      return 0
+    fi
+    git init --quiet "$destination"
+    git -C "$destination" fetch --quiet --depth=1 "$repository" "$revision"
+    git -C "$destination" checkout --quiet --detach FETCH_HEAD
+  }
+
+  install_node https://github.com/Mstafa-awad/UltraTex-ComfyUI-nodes.git \
+    4dea3ff0c61e0ec0aa82808ffe2299f14089db92 comfyui_ultratex_modular
+  install_node https://github.com/city96/ComfyUI-GGUF.git \
+    4dfc025e4be06ba9c210bd1189546f7af67f445d ComfyUI-GGUF
+  install_node https://github.com/Mstafa-awad/VecShape-ComfyUI-nodes.git \
+    3afe2c5b9dfb72bb77a5b35ee727d23457c8b9a8 VecShape-ComfyUI-nodes
+
+  "$comfy_python" -m pip install gguf==0.17.1 moderngl==5.12.0 glcontext==3.0.0 \
+    trimesh==4.9.0 threadpoolctl==3.6.0 scikit-image==0.25.2
+  "$comfy_python" -c 'import gguf, moderngl, triton, trimesh, threadpoolctl, psutil, skimage'
+  "$comfy_python" "$pixelartistry_linux/enable-egl.py" \
+    "$COMFY_DATA_DIR/custom_nodes/comfyui_ultratex_modular/core/render.py"
+)
+```
+
+Download the models and install the workflows into your ComfyUI workspace.
+Choose `ultratex-high` to include the 1536 preset, or `retexture` if you
+only want to bake textures onto a mesh you already have.
+
+```bash
+"$comfy_python" "$pixelartistry_linux/setup.py" ultratex
+```
+
+For the 512 and 1536 image-to-mesh presets, convert VecShape once. Skip
+this step if the selected library already has the converted
+`VecShape_int8` folder. The retexture profile also skips this step.
+
+```bash
+CUDA_VISIBLE_DEVICES="" "$comfy_python" \
+  "$COMFY_DATA_DIR/custom_nodes/VecShape-ComfyUI-nodes/tools/quantize_vecshape.py" \
+  "$COMFY_MODELS_DIR/_VecShape_original" "$COMFY_MODELS_DIR/VecShape_int8.part" &&
+mv -T "$COMFY_MODELS_DIR/VecShape_int8.part" "$COMFY_MODELS_DIR/VecShape_int8"
+```
+
+Launch ComfyUI from the same Python environment. VecShape and the UltraTex
+decoder use the base directory's `models/` path. If your weights live in
+an external library, make that library available at `$COMFY_DATA_DIR/models`
+with a directory symlink or mount before running setup.
+
+```bash
+cd "$comfy_root"
+"$comfy_python" main.py --base-directory "$COMFY_DATA_DIR" --listen 127.0.0.1
+```
+
+In <http://127.0.0.1:8188/>, open **Workflows → PixelArtistry Linux →
+UltraTex → 01_Default_Textured_512**, then click **Run**. Open the GLB
+under `$COMFY_DATA_DIR/output/3d/UltraTex/` to check the bake. For a
+retexture-only install, open **00_UltraTex_Retexture** and choose a mesh
+and matching color reference first.
+
 ## Use the built-in-node workflows in an existing ComfyUI installation
 
 The tested revision is
@@ -248,8 +351,8 @@ verified all 20 pinned assets, installed the starter and full sets into
 empty data directories, and reused checksum-verified model files.
 The Compose configuration and source archive checksum were also checked.
 
-A clean Docker build and launch of the standalone Compose package
-remain to be verified. From `linux/` on a GPU host with Docker access, run:
+A clean standalone Compose build and an end-to-end run of the direct
+ComfyUI setup remain to be verified. From `linux/` on a GPU host with Docker access, run:
 
 ```bash
 python3 setup.py starter

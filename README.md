@@ -91,7 +91,8 @@ The [Linux Docker quickstart](linux/README.md#install-vecshape-and-ultratex)
 includes VecShape, ComfyUI's native Direct3D-V3 refinement, solid remeshing
 and headless UltraTex. Start with **01_Default_Textured_512** or choose
 **04_Low_Poly_Textured_512** for a 20,000-triangle target. A texture-only
-workflow can bake onto a mesh you already have.
+workflow can bake onto a mesh you already have. For an existing ComfyUI
+checkout, follow the [direct setup without Docker](linux/README.md#install-vecshape-and-ultratex-in-comfyui).
 
 The [native TRELLIS.2 setup](linux/README.md#install-the-native-trellis2-workflows)
 uses ComfyUI's built-in nodes. The original Windows workflows in
