@@ -8,8 +8,8 @@ lighter mesh.
 The [direct ComfyUI setup](#install-vecshape-and-ultratex-in-comfyui)
 uses your ComfyUI Python environment and runs without Docker.
 
-For agent-driven creation, see the [game asset skills guide](../docs/game-asset-skills.md).
-It lists the extra SkinToken and UniMate requirements for rigging and animation.
+For a character from scratch, follow the [local character quickstart](../docs/game-asset-skills.md).
+It covers models, the SkinToken and UniMate runtime, and the first OpenCode or terminal run.
 
 ## Docker prerequisites
 
@@ -156,6 +156,7 @@ The [manifest](assets.json) lists pinned download URLs and locations.
 | `starter` | 15.6 GB of weights and the image for workflows 01 (512), 03, 04, and 05 |
 | `high` | Starter plus 10.0 GB of 1024 and 1536 weights and the mesh sample for workflows 01 (1536), 02, and 06 |
 | `clay` | 32.4 GB of BF16 weights for workflow 07, including the shared Qwen VAE |
+| `character` | UltraTex 512, BF16 Qwen, SkinToken, UniMate v3, and FLAN-T5. Use the [character runtime](../docs/game-asset-skills.md#2-download-models-and-build-the-runtime) for rigging and animation. |
 | `clay-int8` | INT8 ConvRot clay workflow using the same denoiser and Qwen3-VL encoder as image editing, plus the shared VAE and sample image |
 | `edit` | 26.8 GB of weights for Qwen Image 2.1 Edit, including the shared Qwen VAE, plus its two example images |
 

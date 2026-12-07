@@ -12,15 +12,17 @@ import sys
 ROOT = Path(__file__).resolve().parent
 SHARED_512 = {"direct3d-512", "background", "sample"}
 ULTRATEX_512 = SHARED_512 | {"ultratex", "vecshape", "ultratex-512"}
+CLAY_BF16 = {"clay", "qwen-vae", "sample"}
 PROFILES = {
     "starter": SHARED_512 | {"starter"},
     "high": SHARED_512 | {"starter", "high", "direct3d-high"},
-    "clay": {"clay", "qwen-vae", "sample"},
+    "clay": CLAY_BF16,
     "clay-int8": {"clay-int8", "qwen-int8", "qwen-vae", "sample"},
     "edit": {"edit", "qwen-int8", "qwen-vae"},
     "retexture": {"ultratex", "background", "sample"},
     "ultratex": ULTRATEX_512,
     "ultratex-high": ULTRATEX_512 | {"direct3d-high", "ultratex-cascade"},
+    "character": ULTRATEX_512 | CLAY_BF16 | {"character-animation"},
 }
 
 WORKFLOWS = {
@@ -92,11 +94,29 @@ def main():
     data_dir = Path(os.environ.get("COMFY_DATA_DIR", ROOT / "data")).expanduser().resolve()
     model_dir = Path(os.environ.get("COMFY_MODELS_DIR", ROOT / "models")).expanduser().resolve()
     groups = set().union(*(PROFILES[name] for name in selected))
-    for asset in json.loads((ROOT / "assets.json").read_text()):
+    assets = json.loads((ROOT / "assets.json").read_text())
+    for asset in assets:
         if asset["profile"] in groups:
             relative = Path(asset["path"])
             destination = model_dir.joinpath(*relative.parts[1:]) if relative.parts[0] == "models" else data_dir / relative
             fetch(asset, destination)
+
+    if "character-animation" in groups:
+        # Transformers resolves the encoder's default revision from this local reference.
+        encoder_root = data_dir / "cache/huggingface/hub/models--google--flan-t5-base"
+        revisions = {
+            Path(asset["path"]).parts[5]
+            for asset in assets
+            if asset["profile"] == "character-animation"
+            and asset["path"].startswith("cache/huggingface/hub/models--google--flan-t5-base/snapshots/")
+        }
+        revision, = revisions
+        refs = encoder_root / "refs"
+        refs.mkdir(parents=True, exist_ok=True)
+        reference = refs / "main"
+        if reference.exists() and reference.read_text().strip() != revision:
+            raise ValueError(f"{reference}: existing encoder cache points to a different revision")
+        reference.write_text(revision)
 
     model_dir.mkdir(parents=True, exist_ok=True)
     (data_dir / "input").mkdir(parents=True, exist_ok=True)
