@@ -1,6 +1,6 @@
 # Direct3D-V3 + UltraTex for ComfyUI - sharp, textured 3D models from one image
 
-For Linux, use the [native ComfyUI workflows and Docker quickstart](linux/README.md).
+For Linux, use the [native ComfyUI workflows and Docker quickstart](linux/README.md). The [game asset skills guide](docs/game-asset-skills.md) covers generation, animation bundling, review, and cleanup from OpenCode or Codex.
 
 ![One image > Direct3D-V3 refined geometry > UltraTex texture](docs/images/cover.jpg)
 

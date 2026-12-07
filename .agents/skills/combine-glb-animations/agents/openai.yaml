@@ -1,0 +1,3 @@
+interface:
+  display_name: "Combine GLB Animations"
+  short_description: "Pack separate clips onto one GLB rig"

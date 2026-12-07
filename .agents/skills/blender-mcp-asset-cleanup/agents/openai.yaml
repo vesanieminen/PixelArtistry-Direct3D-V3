@@ -1,0 +1,3 @@
+interface:
+  display_name: "Blender MCP Asset Cleanup"
+  short_description: "Clean and verify a game asset using Blender MCP"

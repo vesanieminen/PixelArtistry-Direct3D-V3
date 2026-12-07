@@ -1,0 +1,367 @@
+{
+  "1": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": ""
+    }
+  },
+  "2": {
+    "class_type": "LoadBackgroundRemovalModel",
+    "inputs": {
+      "bg_removal_name": "birefnet.safetensors"
+    }
+  },
+  "3": {
+    "class_type": "RemoveBackground",
+    "inputs": {
+      "resolution": 1024,
+      "bg_removal_model": [
+        "2",
+        0
+      ],
+      "image": [
+        "1",
+        0
+      ]
+    }
+  },
+  "6": {
+    "class_type": "CLIPVisionLoader",
+    "inputs": {
+      "clip_name": "dino_v3_vit_h.safetensors"
+    }
+  },
+  "7": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "direct3d_v3_512_fp32.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "10": {
+    "class_type": "Direct3DV3Conditioning",
+    "inputs": {
+      "resolution": "512",
+      "extra_views": "off",
+      "clip_vision": [
+        "6",
+        0
+      ],
+      "mesh": [
+        "432",
+        0
+      ],
+      "front_image": [
+        "1",
+        0
+      ],
+      "front_mask": [
+        "3",
+        0
+      ]
+    }
+  },
+  "11": {
+    "class_type": "CFGOverride",
+    "inputs": {
+      "cfg": 4.0,
+      "start_percent": 0.1,
+      "end_percent": 0.9,
+      "model": [
+        "7",
+        0
+      ]
+    }
+  },
+  "12": {
+    "class_type": "KSampler",
+    "inputs": {
+      "seed": 42,
+      "steps": 16,
+      "cfg": 1.0,
+      "sampler_name": "lcm",
+      "scheduler": "simple",
+      "denoise": 1.0,
+      "model": [
+        "11",
+        0
+      ],
+      "positive": [
+        "10",
+        0
+      ],
+      "negative": [
+        "10",
+        1
+      ],
+      "latent_image": [
+        "10",
+        2
+      ]
+    }
+  },
+  "19": {
+    "class_type": "Direct3DV3Decode",
+    "inputs": {
+      "samples": [
+        "12",
+        0
+      ]
+    }
+  },
+  "430": {
+    "class_type": "VecShapeModelLoader",
+    "inputs": {
+      "model": "VecShape_int8",
+      "dit_attention": "auto",
+      "decoder_attention": "sage",
+      "dit_matmul": "fp16_accum",
+      "decoder_matmul": "fp16_accum",
+      "dinov2": "facebook/dinov2-large"
+    }
+  },
+  "431": {
+    "class_type": "VecShapeSampler",
+    "inputs": {
+      "seed": 42,
+      "steps": 50,
+      "guidance_scale": 5.0,
+      "num_latents": 4096,
+      "mask_mode": "foreground is white (RemoveBackground)",
+      "keep_on_gpu": false,
+      "vecshape_model": [
+        "430",
+        0
+      ],
+      "image": [
+        "622",
+        0
+      ],
+      "mask": [
+        "692",
+        0
+      ]
+    }
+  },
+  "432": {
+    "class_type": "VecShapeDecode",
+    "inputs": {
+      "resolution": 512,
+      "chunk_size": 32768,
+      "band_width": 0.95,
+      "marching_cubes": "auto",
+      "keep_on_gpu": false,
+      "vecshape_model": [
+        "430",
+        0
+      ],
+      "latents": [
+        "431",
+        0
+      ]
+    }
+  },
+  "443": {
+    "class_type": "DecimateMesh",
+    "inputs": {
+      "target_face_count": 20000,
+      "placement_mode": "qem",
+      "placement_mode.line_quadric_weight": 0.0,
+      "placement_mode.feature_edge_quadric_weight": 0.0,
+      "placement_mode.feature_edge_min_dihedral_deg": 30.0,
+      "placement_mode.clamp_v_to_edge": true,
+      "mesh": [
+        "909",
+        0
+      ]
+    }
+  },
+  "444": {
+    "class_type": "UTXUnwrapMeshUVV25",
+    "inputs": {
+      "atlas_size": 4096,
+      "uv_mode": "comfy_gpu",
+      "padding": 4,
+      "mesh": [
+        "443",
+        0
+      ]
+    }
+  },
+  "445": {
+    "class_type": "UTXPrepareTextureV25",
+    "inputs": {
+      "alignment": "front",
+      "mask_polarity": "foreground",
+      "normal_mode": "auto_smooth",
+      "normal_view_resolution": 1024,
+      "camera_fit": "native_mesh_fit",
+      "image_margin_percent": 2.0,
+      "image_padding_pixels": 8,
+      "reference_zoom": 1.0,
+      "mesh": [
+        "444",
+        0
+      ],
+      "reference": [
+        "622",
+        0
+      ],
+      "mask": [
+        "692",
+        0
+      ]
+    }
+  },
+  "447": {
+    "class_type": "UnetLoaderGGUF",
+    "inputs": {
+      "unet_name": "flux-2-klein-base-9b-Q4_0.gguf"
+    }
+  },
+  "448": {
+    "class_type": "CLIPLoaderGGUF",
+    "inputs": {
+      "clip_name": "Qwen3-8B-Q6_K.gguf",
+      "type": "flux2"
+    }
+  },
+  "449": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "flux2-vae.safetensors"
+    }
+  },
+  "450": {
+    "class_type": "UTXTextEncode",
+    "inputs": {
+      "text": "",
+      "clip": [
+        "448",
+        0
+      ]
+    }
+  },
+  "451": {
+    "class_type": "UTXTextEncode",
+    "inputs": {
+      "text": "",
+      "clip": [
+        "448",
+        0
+      ]
+    }
+  },
+  "452": {
+    "class_type": "UTXGenerateTextureViewsV23",
+    "inputs": {
+      "lora_name": "ultratex_flux2.safetensors",
+      "lora_strength": 1.0,
+      "decoder_name": "ultratex_flux2_decoder.pt",
+      "task": "albedo",
+      "view_resolution": 1024,
+      "view_count": 10,
+      "seed": 0,
+      "steps": 25,
+      "guidance": 4.0,
+      "denoise": 1.0,
+      "sparse_retention": 0.2,
+      "extra_angle_mode": "guided",
+      "extra_denoise": 0.55,
+      "extra_steps": 16,
+      "tiled_decode": true,
+      "source": [
+        "445",
+        0
+      ],
+      "model": [
+        "447",
+        0
+      ],
+      "vae": [
+        "449",
+        0
+      ],
+      "positive": [
+        "450",
+        0
+      ],
+      "negative": [
+        "451",
+        0
+      ]
+    }
+  },
+  "453": {
+    "class_type": "UTXFastSurfaceTextureBaker",
+    "inputs": {
+      "texture_size": 2048,
+      "completion": "surface_fill",
+      "upscale_mode": "fast_detail",
+      "device": "auto",
+      "albedo_setup": [
+        "452",
+        3
+      ],
+      "albedo_views": [
+        "452",
+        0
+      ]
+    }
+  },
+  "454": {
+    "class_type": "SaveGLB",
+    "inputs": {
+      "filename_prefix": "textured",
+      "mesh": [
+        "453",
+        0
+      ]
+    }
+  },
+  "622": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": ""
+    }
+  },
+  "692": {
+    "class_type": "RemoveBackground",
+    "inputs": {
+      "resolution": 1024,
+      "bg_removal_model": [
+        "693",
+        0
+      ],
+      "image": [
+        "622",
+        0
+      ]
+    }
+  },
+  "693": {
+    "class_type": "LoadBackgroundRemovalModel",
+    "inputs": {
+      "bg_removal_name": "birefnet.safetensors"
+    }
+  },
+  "909": {
+    "class_type": "RemeshMesh",
+    "inputs": {
+      "resolution": 768,
+      "sign_mode": "solid",
+      "sign_mode.fill": 20.0,
+      "sign_mode.qef": false,
+      "band": 1.0,
+      "project_back": 0.0,
+      "fix_poles": false,
+      "smooth_iters": 0,
+      "drop_small_components": 0.0,
+      "precluster_max_verts": 20000000,
+      "mesh": [
+        "19",
+        0
+      ]
+    }
+  }
+}

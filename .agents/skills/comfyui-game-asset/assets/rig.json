@@ -1,0 +1,54 @@
+{
+  "1": {
+    "class_type": "Load3DAdvanced",
+    "inputs": {
+      "model_file": "",
+      "viewport_state": {},
+      "width": 1024,
+      "height": 1024
+    }
+  },
+  "2": {
+    "class_type": "LocalSkinTokenLoadMesh",
+    "inputs": {
+      "model_3d": [
+        "1",
+        0
+      ]
+    }
+  },
+  "3": {
+    "class_type": "SkinTokenRigTrimesh",
+    "inputs": {
+      "ckpt_name": "experiments/articulation_xl_quantization_256_token_4/grpo_1400.ckpt",
+      "device": "auto",
+      "save_file": true,
+      "filename_prefix": "rigged",
+      "file_format": "glb",
+      "use_transfer": true,
+      "use_postprocess": false,
+      "group_per_vertex": 4,
+      "bottom_center_origin": false,
+      "smooth_angle": 55.0,
+      "skeleton_template": "Keep model names",
+      "top_k": 5,
+      "top_p": 0.95,
+      "temperature": 1.0,
+      "repetition_penalty": 2.0,
+      "num_beams": 10,
+      "trimesh": [
+        "2",
+        0
+      ]
+    }
+  },
+  "4": {
+    "class_type": "LocalSkinTokenResult",
+    "inputs": {
+      "rigged_path": [
+        "3",
+        1
+      ]
+    }
+  }
+}

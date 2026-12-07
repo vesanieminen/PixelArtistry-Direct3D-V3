@@ -8,6 +8,9 @@ lighter mesh.
 The [direct ComfyUI setup](#install-vecshape-and-ultratex-in-comfyui)
 uses your ComfyUI Python environment and runs without Docker.
 
+For agent-driven creation, see the [game asset skills guide](../docs/game-asset-skills.md).
+It lists the extra SkinToken and UniMate requirements for rigging and animation.
+
 ## Docker prerequisites
 
 This package was tested on Linux with an NVIDIA RTX 3090 (24 GB). Install
