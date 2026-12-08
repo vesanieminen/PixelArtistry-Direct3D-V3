@@ -1,0 +1,32 @@
+services:
+  comfyui:
+    build:
+      context: .
+      target: native-preview
+    user: "${COMFY_UID:-1000}:${COMFY_GID:-1000}"
+    init: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports:
+      - "127.0.0.1:${COMFY_PORT:-8188}:8188"
+    environment:
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${COMFY_GPU:-0}"]
+              capabilities: [gpu]
+    volumes:
+      - type: bind
+        source: "${COMFY_DATA_DIR:-./data}"
+        target: /data
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${COMFY_MODELS_DIR:-./models}"
+        target: /data/models
+        read_only: true
+        bind:
+          create_host_path: false

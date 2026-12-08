@@ -1,0 +1,25 @@
+services:
+  comfyui:
+    build:
+      target: vecshape
+    environment:
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility,graphics
+    command:
+      - --base-directory
+      - /data
+      - --listen
+      - 0.0.0.0
+      - --port
+      - "8188"
+      - --cuda-device
+      - "0"
+      - --reserve-vram
+      - "1.0"
+      - --extra-model-paths-config
+      - /opt/ultratex-extra-model-paths.yaml
+      - --offline
+      - --disable-all-custom-nodes
+      - --whitelist-custom-nodes
+      - comfyui_ultratex_modular
+      - ComfyUI-GGUF
+      - VecShape-ComfyUI-nodes

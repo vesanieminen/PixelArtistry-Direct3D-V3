@@ -1,0 +1,110 @@
+{
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "qwen_image_2.1_bf16.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "2": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_8b_bf16.safetensors",
+      "type": "qwen_image",
+      "device": "default"
+    }
+  },
+  "3": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "qwen_image_2.1_vae_bf16.safetensors"
+    }
+  },
+  "4": {
+    "class_type": "QwenImage21Cache",
+    "inputs": {
+      "device": "auto",
+      "dtype": "default",
+      "model": [
+        "1",
+        0
+      ]
+    }
+  },
+  "10": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": ""
+    }
+  },
+  "11": {
+    "class_type": "TextEncodeQwenImage21",
+    "inputs": {
+      "prompt": "Render the same subject in the same view as a sharply struck high-relief graphite-gray digital master in smooth polished resin, fully isolated against pure white. Every interlocking piece has strong independent relief. A deeply recessed narrow channel with a distinctly near-black floor separates adjacent parts. Sharply defined raised lips catch a bright highlight. Retain the actual width and path of each seam. Resolve tiny real features as crisp secondary relief. Keep the base of every fine contact dark, the sloping inner wall legible and the small crest clean. Separate scales, directional facial folds, engraved motifs and part edges wherever they appear. Follow the input structure closely. Preserve interruptions, variations and smooth spaces in the original. Hard raking key, strong local cavity occlusion, a little reflected light on the shaded sidewalls, strikingly readable fine detail. Matte monochrome graphite-gray clay, all paint and printed patterns removed. Keep each valley narrow and preserve its actual interruption points and corner radii. Preserve the tiniest intentionally shaped ridges, scales and recessed joins. Flat panel interiors and all unbroken curved surfaces have perfectly clean continuous shading. Grain-free digital studio render.",
+      "negative_prompt": "",
+      "resolution": 1536,
+      "clip": [
+        "2",
+        0
+      ],
+      "images.image_1": [
+        "10",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ]
+    }
+  },
+  "12": {
+    "class_type": "KSampler",
+    "inputs": {
+      "seed": 56,
+      "steps": 25,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0,
+      "model": [
+        "4",
+        0
+      ],
+      "positive": [
+        "11",
+        0
+      ],
+      "negative": [
+        "11",
+        1
+      ],
+      "latent_image": [
+        "11",
+        2
+      ]
+    }
+  },
+  "13": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "12",
+        0
+      ],
+      "vae": [
+        "3",
+        0
+      ]
+    }
+  },
+  "14": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "clay",
+      "images": [
+        "13",
+        0
+      ]
+    }
+  }
+}

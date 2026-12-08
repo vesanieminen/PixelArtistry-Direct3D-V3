@@ -1,0 +1,3 @@
+interface:
+  display_name: "ComfyUI Game Asset"
+  short_description: "Generate a textured, rigged, animated game asset"

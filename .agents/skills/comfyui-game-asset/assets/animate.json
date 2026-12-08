@@ -1,0 +1,60 @@
+{
+  "2": {
+    "class_type": "UniMateModelLoader",
+    "inputs": {
+      "run": "unimate_uniml3d_f60_v3",
+      "checkpoint": "latest"
+    }
+  },
+  "4": {
+    "class_type": "UniMateMeshLoader",
+    "inputs": {
+      "mesh": ""
+    }
+  },
+  "5": {
+    "class_type": "UniMateMeshPreparation",
+    "inputs": {
+      "rigged_mesh": [
+        "4",
+        0
+      ],
+      "model": [
+        "2",
+        0
+      ]
+    }
+  },
+  "6": {
+    "class_type": "UniMateMeshSampler",
+    "inputs": {
+      "model": [
+        "2",
+        0
+      ],
+      "asset": [
+        "5",
+        0
+      ],
+      "prompt": "",
+      "cfg_scale": 3.0,
+      "num_repetitions": 1,
+      "seed": 42
+    }
+  },
+  "7": {
+    "class_type": "UniMateMeshExport",
+    "inputs": {
+      "asset": [
+        "5",
+        0
+      ],
+      "motion": [
+        "6",
+        0
+      ],
+      "filename_prefix": "animation",
+      "fps": 30.0
+    }
+  }
+}

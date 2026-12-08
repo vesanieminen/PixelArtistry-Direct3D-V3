@@ -1,0 +1,4 @@
+interface:
+  display_name: "Game Asset Review"
+  short_description: "Review GLB mesh, materials, rig, and motion"
+  default_prompt: "Review this game asset against its reference and intended animations."
