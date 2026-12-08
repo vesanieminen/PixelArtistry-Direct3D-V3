@@ -159,7 +159,7 @@ Open the intended export in Blender or your engine and play all the clips. The
 [UniMate model weights](https://huggingface.co/Linzhan/UniMate) are licensed
 CC BY-NC 4.0. Check the original model terms for your intended use.
 
-The runner adds full-body framing and requests a transparent background.
+The runner adds full-body framing and requests a transparent background. The default reference pose is neutral, with the head and gaze facing in the same direction as the torso.
 Use `--raw-image-prompt` to send the prompt verbatim, or use
 `--image /path/to/reference.png` in place of `--image-prompt` to use your own
 image. Add `--clay /path/to/clay.png` to use a matching clay reference, or

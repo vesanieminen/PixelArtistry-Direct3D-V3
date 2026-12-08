@@ -26,14 +26,19 @@ REFERENCE_FRAMING = (
     "colors, clothing, accessories, and visual style. Use a slightly elevated front three-quarter "
     "view with minimal perspective distortion. Center the character, show its entire silhouette "
     "with a clear margin, and keep limbs, hands, feet, and any tail or wings visible and separated "
-    "where the anatomy allows. Use a relaxed pose suited to the character, soft neutral "
-    "studio lighting, and clearly readable surface detail. Output an RGBA PNG with a fully "
+    "where the anatomy allows. Unless the brief requests a specific pose, use a balanced, "
+    "neutral rest pose suited to the character. Keep its hips, chest, neck, and head aligned "
+    "on the same forward axis, with the gaze following that axis. Show the head and chest "
+    "from the same three-quarter angle. For standing "
+    "characters, plant the feet and relax the limbs with clear separation. Keep any tail "
+    "in a relaxed position aligned with the body. Use soft neutral studio lighting and "
+    "clearly readable surface detail. Output an RGBA PNG with a fully "
     "transparent background (alpha 0 outside the character). Omit scenery, pedestals, "
     "cast shadows, text, watermarks, and other characters."
 )
 
 DEFAULT_ANIMATIONS = (
-    ("idle", "An object stands in place and breathes gently."),
+    ("idle", "An object holds its neutral resting pose with its head facing forward and breathes gently in place."),
     ("walk", "An object walks in place."),
     ("run", "An object runs in place."),
     ("jump", "An object jumps up and lands in place."),
