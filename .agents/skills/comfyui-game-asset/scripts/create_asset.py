@@ -9,6 +9,7 @@ import subprocess
 import sys
 import time
 import uuid
+from importlib.util import find_spec
 from pathlib import Path, PurePosixPath
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
@@ -17,6 +18,7 @@ from urllib.request import Request, urlopen
 SKILL_ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = SKILL_ROOT / "assets"
 COMBINER = SKILL_ROOT.parent / "combine-glb-animations" / "scripts" / "combine.py"
+WEB_EXPORTER = COMBINER.with_name("web_export.py")
 DEFAULT_URL = "http://127.0.0.1:8188"
 
 REFERENCE_FRAMING = (
@@ -170,6 +172,8 @@ def arguments():
                         help="repeat to replace the default grounded animation set")
     parser.add_argument("--combine", action="store_true",
                         help="bundle custom animations in one animated.glb; automatic for the default set")
+    parser.add_argument("--no-web-export", dest="web_export", action="store_false",
+                        help="skip the compact animated-web.glb when bundling")
     parser.add_argument("--output", type=Path,
                         help="new output directory; defaults to a unique character-* folder")
     parser.add_argument("--base-url", default=DEFAULT_URL, help="ComfyUI UI URL, before /api/")
@@ -200,6 +204,11 @@ def arguments():
 def run(args):
     if args.combine and not COMBINER.is_file():
         raise RuntimeError("--combine needs the combine-glb-animations skill installed alongside this skill")
+    if args.combine and args.web_export:
+        if not WEB_EXPORTER.is_file():
+            raise RuntimeError("Update the adjacent combine-glb-animations skill to export animated-web.glb")
+        if find_spec("PIL") is None:
+            raise RuntimeError("Web export needs Pillow in this Python environment. Install Pillow or use --no-web-export.")
     directory = args.output.expanduser().resolve()
     directory.mkdir(parents=True, exist_ok=False)
     (directory / "animations").mkdir()
@@ -269,6 +278,13 @@ def run(args):
             raise RuntimeError(f"Could not bundle animations. The individual clips are in {directory / 'animations'}")
         journal["combined_glb"] = bundled.name
         write_manifest(directory, journal)
+        if args.web_export:
+            web = directory / "animated-web.glb"
+            result = subprocess.run([sys.executable, "-B", WEB_EXPORTER, bundled, web], check=False)
+            if result.returncode:
+                raise RuntimeError(f"Web export failed. The original bundle is available at {bundled}.")
+            journal["web_glb"] = web.name
+            write_manifest(directory, journal)
     log(f"Done. Outputs and queue records are in {directory}")
 
 

@@ -175,6 +175,11 @@ def combine(base, sources, destination):
 
     if not document["animations"]:
         raise ValueError("No animation clips were found")
+    write_glb(destination, document, body)
+    return [clip["name"] for clip in document["animations"]]
+
+
+def write_glb(destination, document, body):
     document["buffers"][0]["byteLength"] = len(body)
     body.extend(b"\0" * (-len(body) % 4))
     payload = json.dumps(document, separators=(",", ":"), ensure_ascii=False).encode()
@@ -184,7 +189,6 @@ def combine(base, sources, destination):
         output.write(payload)
         output.write(struct.pack("<II", len(body), BIN_CHUNK))
         output.write(body)
-    return [clip["name"] for clip in document["animations"]]
 
 
 def main():

@@ -137,10 +137,13 @@ checkout. Start it with `opencode` and paste this into chat. [OpenCode skill dis
 @comfyui-game-asset Create a moss-covered stone troll with amber eyes.
 ```
 
-Or run the same pipeline directly from the repository root.
+Or run the same pipeline directly from the repository root. Install Pillow in
+a local Python environment for the default browser export.
 
 ```bash
-python3 .agents/skills/comfyui-game-asset/scripts/create_asset.py \
+python3 -m venv linux/data/character-cli
+linux/data/character-cli/bin/python -m pip install Pillow
+linux/data/character-cli/bin/python .agents/skills/comfyui-game-asset/scripts/create_asset.py \
   --base-url "http://127.0.0.1:${character_port:-8188}" \
   --image-prompt 'A moss-covered stone troll with amber eyes' \
   --output ./character-troll
@@ -148,7 +151,11 @@ python3 .agents/skills/comfyui-game-asset/scripts/create_asset.py \
 
 Start with a new output directory. You get the textured GLB, the rigged
 GLB, the individual clips, a job manifest, and the combined `animated.glb`.
-Open that file in Blender or your engine and play all the clips. The
+The default run also writes `animated-web.glb` with base-color textures capped
+at 1024 × 1024. It encodes opaque textures as quality-90 JPEG and keeps PNG
+for material transparency. Ship `animated-web.glb` for the smaller download.
+Pass `--no-web-export` to skip the extra GLB and run the skill without Pillow.
+Open the intended export in Blender or your engine and play all the clips. The
 [UniMate model weights](https://huggingface.co/Linzhan/UniMate) are licensed
 CC BY-NC 4.0. Check the original model terms for your intended use.
 
